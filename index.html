@@ -517,6 +517,18 @@
   .sp-twtab{padding:5px 9px 6px}.sp-twtab .sp-twt small{display:none}
   .sppage .sp-check span{display:flex;flex-direction:column;line-height:1.25}.sppage .sp-check span b{font-size:12.5px}.sppage .sp-check span small{font-size:10.5px;color:var(--mut);font-weight:500}
   .sp-range{white-space:normal}
+  a.sp-invlk{color:var(--grnD);font-weight:700;text-decoration:none;border-bottom:1px dashed var(--grnLine)}a.sp-invlk:hover{border-bottom-style:solid}
+  /* APX 2.0 input with the larger modules: type, BMS size, tower tabs, compact module steps */
+  .sppage .sp-v2t{margin:3px 0 2px;gap:6px}.sppage .sp-v2t .sp-chip{padding:3px 10px;font-size:12px}.sppage .sp-bmrow .sp-chip{padding:3px 9px;min-width:0}
+  .sp-atabs{display:flex;gap:6px;margin:6px 0 5px}
+  .sp-atab{flex:1;display:flex;align-items:baseline;justify-content:center;gap:6px;font-family:inherit;border:1.5px solid var(--line2);background:#fff;border-radius:9px;padding:4px 8px;cursor:pointer;color:var(--mut);transition:border-color .15s,background .15s}
+  .sp-atab b{font-size:12px}.sp-atab small{font-size:10.5px}.sp-atab:hover{border-color:#9aa5b1}
+  .sp-atab.t1.on{border-color:#2f8f1e;background:#eef7e6;color:#1f5e14}.sp-atab.t2.on{border-color:#2563eb;background:#ecf2fe;color:#1d4ed8}
+  .sppage .sp-asteps{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px}
+  .sppage .sp-asteps .sp-mstep span{font-size:11.5px}.sppage .sp-asteps .sp-pm{width:24px;height:24px}
+  .sp-big.sp-hm{align-items:flex-start}.sp-big .sp-minit{margin-top:22px}
+  .sp-mstep.m66.has{border-color:#e9cfae;background:#fdf7ef}.sp-mstep.m10.has{border-color:#a9d6cf;background:#eef9f7}
+  .sp-size.m66{background:linear-gradient(180deg,#fffaf3,#f3e4cf);color:#8a5a1c;border-color:#e9cfae}.sp-size.m10{background:linear-gradient(180deg,#f3fbfa,#d7eeea);color:#1f6b60;border-color:#a9d6cf}
   .sp-incl{margin-top:8px;background:var(--grnBg);border:1px solid var(--grnLine);border-radius:10px;padding:7px 10px}
   .sp-incl b{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--grnD)}
   .sp-incl span{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 3px}.sp-incl i{font-style:normal;font-size:11.5px;font-weight:700;background:#fff;border:1px solid var(--grnLine);border-radius:999px;padding:2px 9px;color:#1f5e14}
@@ -1872,7 +1884,8 @@ function batteryTotals(){
   }
   var mods=state.inputs.reduce(function(s,i){return s+i.mods;},0);
   var bms=state.inputs.length;
-  var kwh=mods*MODULE_KWH+(a2()?bms*MODULE_KWH:0);
+  var kwh=state.inputs.reduce(function(s,i){return s+(i.kwh!=null?i.kwh:(i.mods+(a2()?1:0))*MODULE_KWH);},0);
+  kwh=Math.round(kwh*100)/100;
   var bases=state.inputs.reduce(function(s,i){return s+i.cols;},0);
   var cascades=state.inputs.filter(function(i){return i.cols===2;}).length;
   return {mods:mods,bms:bms,kwh:kwh,bases:bases,cascades:cascades,inputs:bms};
@@ -1884,9 +1897,7 @@ function unitBatteryKwh(u){
   if(fm.battery==='MODA'){var m=(u.inputs[0]&&u.inputs[0].modules)||0;return u.inputs[0]&&u.inputs[0].kwh!=null?u.inputs[0].kwh:m*MODULE_KWH;}
   if(fm.battery==='AXE'){var m=(u.inputs||[]).reduce(function(s,i){return s+i.modules;},0);return Math.round(m*AXE_MODULE_KWH*100)/100;}
   if(fm.battery==='ARK'){var ma=(u.inputs[0]&&u.inputs[0].modules)||0;return Math.round(ma*ARK_MODULE_KWH*100)/100;}
-  var mods=(u.inputs||[]).reduce(function(s,i){return s+i.mods;},0);
-  var bms=(u.inputs||[]).length;
-  return mods*MODULE_KWH+((u.apx==='2.0')?bms*MODULE_KWH:0);
+  return Math.round((u.inputs||[]).reduce(function(s,i){return s+(i.kwh!=null?i.kwh:(i.mods+(u.apx==='2.0'?1:0))*MODULE_KWH);},0)*100)/100;
 }
 function battMaxKw(kwh,fk,kw){fk=fk||state.family;kw=kw||state.kw;var k=kwh/2;if(fk&&FAMILIES[fk]&&FAMILIES[fk].axeLV){k=Math.min(kwh*0.6,(WIT_LV_BAT_A[kw]||290)*51.2/1000);}return Math.round(k*10)/10;}
 function totalBatteryKwh(){
@@ -2643,7 +2654,7 @@ function sldSceneHTML(){
       kwh:kwhU,bt:btU,bkw:kwhU?battMaxKw(kwhU):0,syn:!!(okU&&needsSyn()),mode:okU?state.backupMode:null,
       loadKw:+state.backupLoadKw||0,brk:okU?elBrkInfo(ui):null,apx:state.apx,bat:fmU?fmU.battery:null,
       axeLV:!!(fmU&&fmU.axeLV),backup:fmU?fmU.backup:null,cab:okU?cableSpec(kwhU>0):null,
-      inputs:okU?(state.inputs||[]).map(function(p){return {mods:p.mods,cols:p.cols,c1:p.c1,c2:p.c2,modules:p.modules,a:p.a,b:p.b};}):[]});
+      inputs:okU?(state.inputs||[]).map(function(p){return {mods:p.mods,cols:p.cols,c1:p.c1,c2:p.c2,modules:p.modules,a:p.a,b:p.b,kwh:p.kwh,l1:p.l1,l2:p.l2,bk:p.bk};}):[]});
   }
   loadUnit(saved);
   var UN=ALL.slice(0,cap);
@@ -2884,7 +2895,7 @@ function sldSceneHTML(){
     if(!o||!o.ok||!(o.kwh>0))return null;
     // APX 2.0: the BMS / power module carries its own 5 kWh module ('bms2'); APX 1.0: the BMS is only the controller
     var bm=o.apx==='2.0'?'bms2':'bms';
-    if(o.bat==='APX'){var sp=(o.inputs||[]).map(function(p){return p.cols===2?[{top:bm,n:p.c1||0},{top:null,n:p.c2||0}]:[{top:bm,n:p.mods||0}];});return sp.length?sp:null;}
+    if(o.bat==='APX'){var sp=(o.inputs||[]).map(function(p){return p.cols===2?[{top:bm,n:p.c1||0,l:p.l1,bk:p.bk},{top:null,n:p.c2||0,l:p.l2}]:[{top:bm,n:p.mods||0,l:p.l1,bk:p.bk}];});return sp.length?sp:null;}
     if(o.bat==='ARK'){var m=(o.inputs&&o.inputs[0]&&o.inputs[0].modules)||0;return m?[[{top:'bdc',n:m}]]:null;}
     return null;
   }
@@ -3590,6 +3601,7 @@ function sldSceneHTML(){
     } else if(o.kwh>0&&c.tg){
       // ---- tower batteries, built as configured in the battery step (towers A + B of one input are in series)
       // start page (SPL): bigger units with readable labels, a labelled base and a tag on every cable - each product a link to Aprilice
+      var mlb=function(t){return t==='7.0'?'7':t==='5.0'?'5':t;};   // a module size as written on it
       var g=c.tg, nIn=g.sp.length, floorY=yDC+g.stackH+g.BH, txx=c.btX, tops=[], tB=[], st='', minTop=1e9, anySer=false, SPL=!!(state.spLite&&!isMulti);
       var MC=SPL?'t-modL':'t-mod', mby=function(yy,h){return SPL?yy+h/2+3.4:yy+h-2.7;};
       // a cable tag: a pill with white text, centred on x,y - a link (frame + arrow badge) when the product is at Aprilice
@@ -3602,10 +3614,11 @@ function sldSceneHTML(){
         inp.forEach(function(tw,ti){
           var x=txx+ti*(g.TW+g.AB), nU=tw.n+topU(tw), top=floorY-g.BH-(nU*g.uh-g.SG);
           if(ti===0)tops.push({x:x,y:top});else tB[k]={x:x,y:top};
-          if(state.spLite){var tU=topU(tw),yM=top+tU*g.uh;
-            if(tU)lnk('bms',x-1,top-1,g.TW+2,tU*g.uh-g.SG+2,uIdx,SPL);
-            if(tw.n>0&&!(tU===2&&tw.n===1))lnk('mod',x-1,yM-1,g.TW+2,floorY-g.BH-yM+1,uIdx,SPL);
-            lnk(ti===0?'base1':'base2',x-3,floorY-g.BH-1,g.TW+6,g.BH+3,uIdx,SPL);}
+          if(state.spLite){var tU=topU(tw),yM=top+tU*g.uh,lk=isMulti?uIdx:k;
+            if(tU)lnk('bms',x-1,top-1,g.TW+2,tU*g.uh-g.SG+2,lk,SPL);
+            if(tw.l&&tw.l.length)tw.l.forEach(function(t,mi){lnk('m'+t,x-1,yM+mi*g.uh-1,g.TW+2,g.SH+2,lk,SPL&&mi===0);});
+            else if(tw.n>0&&!(tU===2&&tw.n===1))lnk('mod',x-1,yM-1,g.TW+2,floorY-g.BH-yM+1,lk,SPL);
+            lnk(ti===0?'base1':'base2',x-3,floorY-g.BH-1,g.TW+6,g.BH+3,lk,SPL);}
           minTop=Math.min(minTop,top);
           if(SPL)st+='<rect x="'+f1(x-2)+'" y="'+f1(floorY-g.BH)+'" width="'+f1(g.TW+4)+'" height="'+g.BH+'" rx="2" fill="'+(uL?'#4f5b66':C.faint)+'"/>'+txt(x+g.TW/2,floorY-g.BH/2+2.5,'BASE','t-base','middle');
           else st+='<rect x="'+f1(x-2)+'" y="'+f1(floorY-g.BH)+'" width="'+f1(g.TW+4)+'" height="'+g.BH+'" rx="1.2" fill="'+(uL?C.meterEdge:C.faint)+'"/>';
@@ -3616,8 +3629,8 @@ function sldSceneHTML(){
               var hh=2*g.SH+g.SG;
               st+=rect(x,yy,g.TW,hh,{fill:uL?'#33414c':'#c3cad1',stroke:uL?'#33414c':C.faint,sw:1,rx:2})+
                 (g.SH>=10?'<line x1="'+f1(x+3)+'" y1="'+f1(yy+g.SH+g.SG/2)+'" x2="'+f1(x+g.TW-3)+'" y2="'+f1(yy+g.SH+g.SG/2)+'" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/>':'');
-              if(g.SH>=10){st+=txt(x+g.TW/2,mby(yy,g.SH),'BMS',MC,'middle',' fill="#fff"')+txt(x+g.TW/2,SPL?mby(yy+g.SH+g.SG,g.SH):yy+hh-3.4,MODULE_KWH+' kWh',MC,'middle',' fill="#fff"');}
-              else if(g.TW>=26)st+=txt(x+g.TW/2,yy+hh/2+2.4,MODULE_KWH+' kWh','t-mod','middle',' style="fill:#fff;font-size:6px"');
+              if(g.SH>=10){st+=txt(x+g.TW/2,mby(yy,g.SH),'BMS',MC,'middle',' fill="#fff"')+txt(x+g.TW/2,SPL?mby(yy+g.SH+g.SG,g.SH):yy+hh-3.4,(tw.bk||MODULE_KWH)+' kWh',MC,'middle',' fill="#fff"');}
+              else if(g.TW>=26)st+=txt(x+g.TW/2,yy+hh/2+2.4,(tw.bk||MODULE_KWH)+' kWh','t-mod','middle',' style="fill:#fff;font-size:6px"');
               u++;
             } else if(u===0&&tw.top){
               st+=rect(x,yy,g.TW,g.SH,{fill:uL?'#33414c':'#c3cad1',stroke:uL?'#33414c':C.faint,sw:1,rx:2});
@@ -3626,7 +3639,7 @@ function sldSceneHTML(){
               var cin=Math.min(4,g.SH/2-1);
               st+=rect(x,yy,g.TW,g.SH,{fill:uL?'#eaf4e1':'#f4f6f8',stroke:uL?C.grn:C.faint,sw:SPL?1.2:1,rx:2})+
                 '<path d="M'+f1(x+5)+','+f1(yy+2)+' L'+f1(x+5)+','+f1(yy+g.SH-2)+' M'+f1(x+8)+','+f1(yy+cin)+' L'+f1(x+8)+','+f1(yy+g.SH-cin)+'" stroke="'+C.ink+'" stroke-width="1"/>';
-              if(g.SH>=10&&g.TW>=40)st+=txt(x+g.TW-4,mby(yy,g.SH),(o.bat==='ARK'?'2.56':MODULE_KWH)+' kWh',MC,'end');
+              if(g.SH>=10&&g.TW>=40)st+=txt(x+g.TW-4,mby(yy,g.SH),(o.bat==='ARK'?'2.56':mlb((tw.l&&tw.l[u-topU(tw)])||MODULE_KWH))+' kWh',MC,'end');
             }
           }
         });
@@ -3638,8 +3651,8 @@ function sldSceneHTML(){
             WL.push('<path class="scom" d="M'+f1(lx0)+','+f1(ly-6)+' L'+f1(lx1)+','+f1(ly-6)+'"/>'+
               '<path class="sdc'+(uL?' sl':'')+'" d="M'+f1(lx0)+','+f1(ly)+' L'+f1(lx1)+','+f1(ly)+'" stroke="'+(uL?C.dcP:C.dead)+'"/>'+
               '<path class="sdc'+(uL?' sl':'')+'" d="M'+f1(lx0)+','+f1(ly+6)+' L'+f1(lx1)+','+f1(ly+6)+'" stroke="'+(uL?C.dcN:C.dead)+'"/>');
-            ctag((lx0+lx1)/2,ly+21,o.apx==='2.0'?['DUAL‑COLUMN','KIT']:['PARALLEL','CABLE'],'#475467','par',uIdx);
-            lnk('par',lx0,ly-10,g.AB,20,uIdx);
+            ctag((lx0+lx1)/2,ly+21,o.apx==='2.0'?['DUAL‑COLUMN','KIT']:['PARALLEL','CABLE'],'#475467','par',k);
+            lnk('par',lx0,ly-10,g.AB,20,k);
           } else {
             WL.push('<path class="sdc'+(uL?' sl':'')+'" d="M'+f1(lx0)+','+f1(ly-2)+' L'+f1(lx1)+','+f1(ly-2)+'" stroke="'+(uL?C.dcP:C.dead)+'"/>'+
               '<path class="sdc'+(uL?' sl':'')+'" d="M'+f1(lx0)+','+f1(ly+2)+' L'+f1(lx1)+','+f1(ly+2)+'" stroke="'+(uL?C.dcN:C.dead)+'"/>');
@@ -3662,8 +3675,8 @@ function sldSceneHTML(){
         var lp=path[path.length-2];lnk('cab',cxT-11,Math.min(lp[1],tp.y)-(nIn>1?4:0),22,Math.max(8,Math.abs(tp.y-lp[1])-2),uIdx);
         // start page: a tag on the cable from the inverter battery port to the BMS (the 5 m APX cable)
         if(SPL&&o.bat==='APX'){
-          if(nIn===1)ctag(cxT,iB+30,['CABLE 5 m'],'#475467','cab',uIdx);   // under the stick dongle, above the BMS
-          else ctag((ex+cxT)/2,yl,['CABLE 5 m'],'#475467','cab',uIdx);
+          if(nIn===1)ctag(cxT,iB+30,['CABLE 5 m'],'#475467','cab',k);   // under the stick dongle, above the BMS
+          else ctag((ex+cxT)/2,yl,['CABLE 5 m'],'#475467','cab',k);
         }
       });
       if(state.spLite&&nIn===2&&tops.length===2&&o.apx!=='2.0'){   // APX 2.0: no cascading cable between the BMS
@@ -3680,7 +3693,8 @@ function sldSceneHTML(){
       }
       if(nIn===1)TL.push(txt(tops[0].x+4,SPL?iB+9:iB+13,'CAN','t-port','end',' fill="'+C.com+'"'));
       if(nIn===1&&cb.bat&&(!isMulti||/^[0-9≥]/.test(cb.bat)))TL.push(txt(tops[0].x+26,iB+27,mm(cb.bat),'t-mm'));   // battery cable, as in the manuals
-      var bmsLn=o.bat==='ARK'?'BDC 95045 on top':(o.apx==='2.0'?(state.spLite?'BMS incl. 5 kWh · base incl.':'BMS incl. 5 kWh module'):'BMS · no battery module');
+      var bkS=[];g.sp.forEach(function(inp){if(inp[0]&&inp[0].bk&&bkS.indexOf(inp[0].bk)<0)bkS.push(inp[0].bk);});
+      var bmsLn=o.bat==='ARK'?'BDC 95045 on top':(o.apx==='2.0'?(state.spLite?(bkS.length&&!(bkS.length===1&&bkS[0]==='5')?'BMS incl. a module · base incl.':'BMS incl. 5 kWh · base incl.'):'BMS incl. 5 kWh module'):'BMS · no battery module');
       var below=SPL&&g.W>260;   // start page, a wide battery: its label goes under the towers, so the sheet stays narrow
       if(isMulti)lbl(c.btX+g.W/2,floorY+14,[[batShort(o,1),'t-d'],[o.kwh+' kWh','t-n2']],'middle');
       else if(below)lbl(c.btX,floorY+(anySer?32:20),[['G2 · '+batShort(o),'t-d'],[o.kwh+' kWh · '+o.bkw+' kW','t-n2'],[towerSum(o,g)+' · '+bmsLn,'t-x2']]);
@@ -7959,8 +7973,11 @@ var PR={
   dck75:['Growatt APX 7.0P&5.0P-B3 Dual-Column Kit',null],
   base5:['Growatt APX Base (590 mm, for 5 kWh)',null],
   rs485:['RS485 cable (twisted pair, shielded) \u2014 GroHomeManager-X \u2192 inverter','self'],
-  p70:['Growatt APX 7.0P-B3 (7 kWh)',null],p94:['Growatt APX 9.4P-B3 (9.36 kWh)',null],p113:['Growatt APX 11.3P-B3 (11.27 kWh)',null],
-  base7:['Growatt APX Base (740 mm, for 7 / 9.4 / 11.3 kWh)',null],
+  p66:['Growatt APX 6.6P-B3 (6.6 kWh)',null],p70:['Growatt APX 7.0P-B3 (7 kWh)',null],p94:['Growatt APX 9.4P-B3 (9.36 kWh)',null],p100:['Growatt APX 10.0P-B3 (10 kWh)',null],p113:['Growatt APX 11.3P-B3 (11.27 kWh)',null],
+  base7:['Growatt APX Base (740 mm, for 6.6 / 7 / 9.4 / 10 / 11.3 kWh)',null],
+  // APX 2.0 BMS with a module inside - the model depends on the module size; not in the web shop yet: Aprilice's search for "APX 2.0 BMS"
+  bm66:['Growatt APX 2.0 BMS with 6.6 kWh module',null,'APX 2.0 BMS'],bm70:['Growatt APX 2.0 BMS with 7 kWh module',null,'APX 2.0 BMS'],bm94:['Growatt APX 2.0 BMS with 9.4 kWh module',null,'APX 2.0 BMS'],
+  bm100:['Growatt APX 2.0 BMS with 10 kWh module',null,'APX 2.0 BMS'],bm113:['Growatt APX 2.0 BMS with 11.3 kWh module',null,'APX 2.0 BMS'],
   tpmc:['Growatt Smart Meter TPM-C','growatt-smart-meter-tpm-c.html'],
   cte100:['Growatt Smart Meter TPM-CT-E (100A) with 3 CT','growatt-tpm-ct-e-100a-med-ct-klammor.html'],
   cte250:['Growatt Smart Meter TPM-CT-E (250A) with 3 CT','growatt-smart-meter-tpm-ct-e-250a-3st-ct.html'],
@@ -7999,33 +8016,55 @@ var FAM={
     meters:['6cta100','6cta250','cte100','cte250','tpmc'],mons:['wilan','sm4g','grohome'],
     ck:[['Battery','Growatt ARK XH only: 3\u201310 \u00d7 ARK 2.5H-A1 (2.56 kWh) = 7.68\u201325.6 kWh in one tower, BDC 95045-A1 on top'],['Availability','ARK is mostly sold out in Europe for single orders \u2014 contact Growatt (Mathias)'],['Backup','No \u2014 does not work with the SYN box'],['Parallel','No \u2014 one inverter only'],['Max charge power','10 kW']]},
   'MID-XH':{t:'MID 11\u201330KTL3-XH',s:'3-phase hybrid \u00b7 2 battery inputs \u00b7 up to 60 kWh',kws:[11,12,15,20,25,30],key:'mid',main:'MID-XH',inputs:2,bat:'apx',bk:'syn',
-    meters:['6cta100','6cta250','cte100','cte250','tpmc'],mons:['wilan','sm4g'],
+    meters:['6cta100','6cta250','cte100','cte250','tpmc'],mons:['wilan','sm4g','grohome'],
     ck:[['Battery capacity','5\u201360 kWh'],['Battery modules','1\u20136 per cluster, 2 clusters'],['Firmware update required','Yes'],['Battery N conductor','Yes'],['Datalogger','ShineWiLan-X2 / ShineMaster-X'],['Smart meter','TPM-E/C, TPM-CT-E (TPM-6CTA-C per Aprilice)'],['Off-grid backup','SYN 100-XH-30'],['AI-Smart Mode / Peakshaving','Yes / Yes'],['Unbalanced 3-phase','Yes'],['APX 2.0-compatible firmware','DSP DNBA07, M3 ZBDC17, M0 ZMAB51, AFCI IFAB01']]},
   'MODA':{t:'MODA 15KTL3-HU',s:'All-in-one \u00b7 built-in backup \u00b7 up to 3 units',kws:[15],key:'moda',main:'MODA',inputs:1,bat:'moda',bk:'int',
     meters:['6cta100','6cta250','cte100','cte250','tpmc'],mons:['int','grohome'],
-    ck:[['Battery','APX 7.0P / 9.4P / 11.3P-B3 mixed in the same tower \u2014 or a tower with APX 5.0P-B3 (5 kWh) only. No master module (the BMS is in the MODA)'],['Number of modules','Max 7 per MODA (both towers together)'],['Tower beside','With the APX Dual-Column Kit + a separate base for tower 2 \u2014 same rules as tower 1'],['Several MODA','Up to 3 with a GroHomeManager-X (RS485 or wireless)'],['Off-grid backup','Yes \u2014 built-in, 63 A bypass'],['Included in the package','Dongle, CT clamps, base for tower 1'],['MPPT','3']]}
+    ck:[['Battery','APX 6.6P / 7.0P / 9.4P / 10.0P / 11.3P-B3 mixed in the same tower \u2014 or a tower with APX 5.0P-B3 (5 kWh) only. No master module (the BMS is in the MODA)'],['Number of modules','Max 7 per MODA (both towers together)'],['Tower beside','With the APX Dual-Column Kit + a separate base for tower 2 \u2014 same rules as tower 1'],['Several MODA','Up to 3 with a GroHomeManager-X (RS485 or wireless)'],['Off-grid backup','Yes \u2014 built-in, 63 A bypass'],['Included in the package','Dongle, CT clamps, base for tower 1'],['MPPT','3']]}
 };
 // the size of each battery module, shown big in the materials list
-var SIZE={ark:['2.56 kWh','m5'],b1:['5 kWh','m5'],pb3:['5 kWh','m5'],mb3:['BMS + 5 kWh','mbms'],p70:['7 kWh','m70'],p94:['9.4 kWh','m94'],p113:['11.3 kWh','m113']};
-var MKWH={'5.0':5,'7.0':7,'9.4':9.36,'11.3':11.27},MKEY={'5.0':'pb3','7.0':'p70','9.4':'p94','11.3':'p113'},HV=['7.0','9.4','11.3'];
+var SIZE={ark:['2.56 kWh','m5'],b1:['5 kWh','m5'],pb3:['5 kWh','m5'],mb3:['BMS + 5 kWh','mbms'],p66:['6.6 kWh','m66'],p70:['7 kWh','m70'],p94:['9.4 kWh','m94'],p100:['10 kWh','m10'],p113:['11.3 kWh','m113'],
+  bm66:['BMS + 6.6 kWh','mbms'],bm70:['BMS + 7 kWh','mbms'],bm94:['BMS + 9.4 kWh','mbms'],bm100:['BMS + 10 kWh','mbms'],bm113:['BMS + 11.3 kWh','mbms']};
+// module sizes: 5 kWh (590 mm) and the larger ones, all the same size (740 mm) - those can be mixed freely
+var MKWH={'5.0':5,'6.6':6.6,'7.0':7,'9.4':9.36,'10':10,'11.3':11.27},MKEY={'5.0':'pb3','6.6':'p66','7.0':'p70','9.4':'p94','10':'p100','11.3':'p113'},HV=['6.6','7.0','9.4','10','11.3'];
+var BMK={'6.6':'bm66','7.0':'bm70','9.4':'bm94','10':'bm100','11.3':'bm113'};
+function mcls(t){return 'm'+({'5.0':'50','6.6':'66','7.0':'70','9.4':'94','10':'10','11.3':'113'}[t]||'');}
 function klab(t){return t==='7.0'?'7':t==='5.0'?'5':t;}
 // an APX battery input: t1 modules in tower 1 (v1: under the BMS, which is not a module; v2: incl. the 5.0M-B3 master), t2 in tower 2 (0 = none)
 // APX 2.0 = 1 \u00d7 5.0M-B3 (BMS + 5 kWh) + 0\u20135 \u00d7 5.0P-B3 (datasheet APX 5.0\u201330.0M-S3); v1 = 98034-P2 + 1\u20136 \u00d7 5.0P-B1
 function v2on(){return state.sp.sys==='v2';}
 function maxMods(){return v2on()?5:6;}
 function minT1(){return v2on()?0:1;}
+// APX 2.0 (like the MODA with a Dual-Column Kit): a tower holds 5 kWh only, or 6.6 / 7 / 9.4 / 10 / 11.3 kWh mixed (the same size).
+// Tower 1 carries the BMS, which has a module inside (p.bm: '5.0' = 5.0M-B3, or 6.6\u201311.3) and sets tower 1's kind; loose modules in
+// p.a (tower 1) and p.b (tower 2). Max loose: 5 with the 5 kWh BMS (1 master + 5, datasheet), 6 with a larger BMS (7 in the stack)
+function big(p){return v2on()&&!!p&&!!p.a;}
+function lim(p){return p.bm==='5.0'?5:6;}
+function five(t){return t==='5.0';}
+function rep5(n,t){var a=[];for(var q=0;q<n;q++)a.push(t);return a;}
+// a tower's kind: '5' (5 kWh only), 'hv' (6.6\u201311.3 mixed) or '' (empty tower 2: either)
+function twKind(p,t){if(t===1)return five(p.bm)?'5':'hv';var l=p.b||[];return l.length?(five(l[0])?'5':'hv'):'';}
+function kitOf(p){var k1=twKind(p,1),k2=twKind(p,2);return !k2?null:k1==='5'&&k2==='5'?'dck5':k1==='hv'&&k2==='hv'?'dck7':'dck75';}
+function base2Of(p){return twKind(p,2)==='5'?'base5':'base7';}
+function bmsOf(p){return five(p.bm)?'mb3':BMK[p.bm];}
 function s0(){var mx=maxMods(),mn=minT1();state.sp.inp.forEach(function(p){if(p.t1==null){p.t1=p.n||3;p.t2=0;}p.t2=p.t2||0;if(p.t1<mn)p.t1=mn;
-  while(p.t1+p.t2>mx){if(p.t1>=p.t2&&p.t1>mn)p.t1--;else if(p.t2>1)p.t2--;else p.t2=0;}});}
-function tot(p){return p.t1+(p.t2||0);}
+  while(p.t1+p.t2>mx){if(p.t1>=p.t2&&p.t1>mn)p.t1--;else if(p.t2>1)p.t2--;else p.t2=0;}
+  if(v2on()){if(!p.a){p.bm='5.0';p.a=rep5(p.t1,'5.0');p.b=rep5(p.t2,'5.0');p.sel=1;}   // from the tower counts the first time
+    if(!five(p.bm)&&HV.indexOf(p.bm)<0)p.bm='5.0';var ok=function(t){return !!MKWH[t];};p.a=(p.a||[]).filter(ok);p.b=(p.b||[]).filter(ok);
+    p.a=p.a.map(function(t){return five(p.bm)?'5.0':(five(t)?'7.0':t);});   // tower 1 follows its BMS
+    if(p.b.length){var k5=five(p.b[0]);p.b=p.b.filter(function(t){return five(t)===k5;});}
+    while(p.a.length+p.b.length>lim(p)){if(p.b.length)p.b.pop();else p.a.pop();}if(p.sel!==2)p.sel=1;}});}
+function tot(p){return big(p)?p.a.length+p.b.length:p.t1+(p.t2||0);}
+function inDesc(p,i){return big(p)?'BMS '+klab(p.bm)+(p.a.length?' + '+mdesc(p.a):'')+(p.b.length?' | '+mdesc(p.b):''):cols(i).join('+');}
 function arkKwh(){return Math.round((state.sp.ark||4)*2.56*100)/100;}
-function inKwh(p){return (tot(p)+(v2on()?1:0))*5;}
+function inKwh(p){if(big(p))return Math.round((MKWH[p.bm]+p.a.concat(p.b).reduce(function(a,t){return a+MKWH[t];},0))*100)/100;return (tot(p)+(v2on()?1:0))*5;}
 function S(){if(!state.sp)state.sp={fam:Object.keys(FAM)[0],kw:null,bat:null,sys:'v1',inp:[{t1:3,t2:0}],ark:4,mu:[{a:[],b:null}],gh:'rf',ghn:null,tp:false,meter:null,mon:null,bk:null,cab5:false,pw:false,err:''};s0();return state.sp;}
 // GroHomeManager-X: Growatt inverters on site (the new ones included) - it steers up to 5 over RF (HEMS), 1 ShineRFStick-X2 each
 function ghN(){var s=S();return Math.max(nInv(),Math.min(5,s.ghn||nInv()));}
 function nInv(){var f=F();return f&&f.key==='moda'?S().mu.length:1;}
 function F(){return FAM[S().fam]||null;}
 // not (yet) in the web shop: Aprilice's own search for the product, so the link works now and when the page arrives
-function lnk(k){var u=PR[k][1];if(u==='self'||u==='growatt')return null;return u?AU+u:AU+'catalogsearch/result/?q='+encodeURIComponent(PR[k][0].replace(/\s*\(.*?\)/g,''));}
+function lnk(k){var u=PR[k][1];if(u==='self'||u==='growatt')return null;return u?AU+u:AU+'catalogsearch/result/?q='+encodeURIComponent(PR[k][2]||PR[k][0].replace(/\s*\(.*?\)/g,''));}
 function inShop(k){var u=PR[k][1];return !!u&&u!=='self'&&u!=='growatt';}
 function nm(k){return PR[k][0];}
 function invKey(){var s=S(),f=F();return f&&s.kw?f.key+s.kw:null;}
@@ -8045,7 +8084,7 @@ function nextKey(){var d=done(),o=['inv','mon','bat','meter'].concat(noBk()?[]:[
 function done(){var s=S(),f=F();var d={inv:!!(f&&s.kw)};d.mon=d.inv&&!!mon();d.bat=d.inv&&s.bat!==null&&batOK();d.meter=d.inv&&(!!meter()||ctOnly());d.bk=d.inv&&(noBk()||!!s.bk);d.all=d.mon&&d.bat&&d.meter&&d.bk;return d;}
 // ---- the battery
 // APX (v1 / v2): one cluster per battery input, each 1\u20136 modules in one or two columns
-function cols(i){var p=S().inp[i];if(!p)return [];return p.t2>0?[p.t1,p.t2]:[p.t1];}
+function cols(i){var p=S().inp[i];if(!p)return [];if(big(p))return p.b.length?[p.a.length,p.b.length]:[p.a.length];return p.t2>0?[p.t1,p.t2]:[p.t1];}
 function clusters(){var s=S(),f=F();if(!f||!s.bat||f.bat!=='apx')return [];return s.inp.slice(0,f.inputs);}
 function uKwh(u){return Math.round(u.a.concat(u.b||[]).reduce(function(a,t){return a+MKWH[t];},0)*100)/100;}
 function uCnt(u){return u.a.length+(u.b||[]).length;}
@@ -8053,7 +8092,7 @@ function mdesc(list){var g={},o=[];list.forEach(function(t){if(!g[t]){g[t]=0;o.p
 function kwh(){var s=S(),f=F();if(!f||!s.bat)return 0;
   if(f.bat==='moda')return Math.round(s.mu.reduce(function(a,u){return a+uKwh(u);},0)*100)/100;
   if(f.bat==='ark')return arkKwh();
-  return clusters().reduce(function(a,p){return a+inKwh(p);},0);}
+  return Math.round(clusters().reduce(function(a,p){return a+inKwh(p);},0)*100)/100;}
 function modaCount(){return S().mu.reduce(function(a,u){return a+uCnt(u);},0);}
 // ---- the bill of materials
 function bom(){var s=S(),f=F(),r=[];if(!f)return r;
@@ -8063,26 +8102,37 @@ function bom(){var s=S(),f=F(),r=[];if(!f)return r;
   if(s.bat&&f.bat==='apx'){var cl=clusters(),nc=cl.map(function(p,i){return cols(i);}),tw=nc.reduce(function(a,c){return a+c.length;},0),mods=cl.reduce(function(a,p){return a+tot(p);},0);
     var det=cl.map(function(p,i){return (cl.length>1?'BAT '+(i+1)+': ':'')+nc[i].join(' + ')+' pcs';}).join(', ');
     if(s.sys==='v2'){
-      add('Battery','mb3',cl.length,'BMS / master module with 5 kWh, base included \u2014 1 per battery input');
-      add('Battery','pb3',mods,'Battery module 5 kWh \u2014 '+det+' (in addition to the BMS module)');
-      add('Battery','dck5',nc.filter(function(c){return c.length>1;}).length,'Second tower on the same battery input: connection box, base and top cover');
+      var lab=function(i){return cl.length>1?'BAT '+(i+1):'';},cnt=function(f0){return cl.filter(f0).length;},who=function(f0){var w=[];cl.forEach(function(p,i){if(f0(p))w.push('BAT '+(i+1));});return cl.length>1&&w.length?' ('+w.join(', ')+')':'';};
+      var b5=function(p){return five(p.bm);};
+      add('Battery','mb3',cnt(b5),'BMS / master module with 5 kWh, base included \u2014 1 per battery input'+who(b5));
+      HV.forEach(function(t){var fb=function(p){return p.bm===t;};
+        add('Battery',BMK[t],cnt(fb),'BMS with a '+klab(t)+' kWh module inside, base included \u2014 1 per battery input'+who(fb)+'. The BMS model depends on the module size \u2014 the link searches \u201cAPX 2.0 BMS\u201d at Aprilice');});
+      HV.concat(['5.0']).forEach(function(t){var q=0,d=[];cl.forEach(function(p,i){var n1=p.a.filter(function(x){return x===t;}).length,n2=p.b.filter(function(x){return x===t;}).length;q+=n1+n2;
+          if(n1+n2)d.push((lab(i)?lab(i)+': ':'')+(n1?'tower 1: '+n1:'')+(n1&&n2?', ':'')+(n2?'tower 2: '+n2:''));});
+        add('Battery',MKEY[t],q,d.join(' \u00b7 ')+(five(t)?' \u2014 a tower with 5 kWh holds 5 kWh modules only':' \u2014 6.6 / 7 / 9.4 / 10 / 11.3 kWh are the same size and can be mixed in a tower'));});
+      var kin=' \u2014 connection box, top cover and cables (the base for tower 2 is separate)';
+      add('Battery','dck5',cnt(function(p){return kitOf(p)==='dck5';}),'Both towers 5 kWh'+kin);
+      add('Battery','dck7',cnt(function(p){return kitOf(p)==='dck7';}),'Both towers 6.6\u201311.3 kWh'+kin);
+      add('Battery','dck75',cnt(function(p){return kitOf(p)==='dck75';}),'One tower with 5 kWh and one with 6.6\u201311.3 kWh'+kin);
+      add('Battery','base5',cnt(function(p){return kitOf(p)&&base2Of(p)==='base5';}),'Separate base for tower 2 (5 kWh)');
+      add('Battery','base7',cnt(function(p){return kitOf(p)&&base2Of(p)==='base7';}),'Separate base for tower 2 (6.6\u201311.3 kWh)');
     } else {
       add('Battery','p2',cl.length,'BMS / master module \u2014 1 per battery input');
       add('Battery','base',tw,'1 per tower \u2014 '+tw+' tower'+(tw>1?'s':''));
       add('Battery','b1',mods,'5 kWh per module \u2014 '+det);
       add('Battery','par',nc.filter(function(c){return c.length>1;}).length,'1 per battery input with two towers (power, communication and earth cable)');
     }
-    add('Battery','cab5',cl.length,'5 m \u00b7 from the BMS ('+(s.sys==='v2'?'5.0M-B3':'98034-P2')+') to the inverter battery port \u2014 1 per BMS');
+    add('Battery','cab5',cl.length,'5 m \u00b7 from the BMS ('+(s.sys==='v2'?'APX 2.0':'98034-P2')+') to the inverter battery port \u2014 1 per BMS');
     if(cl.length===2&&s.sys!=='v2')add('Battery','casc',1,'Between the BMS on BAT 1 and the BMS on BAT 2 \u2014 1 cable between the towers');}
   if(s.bat&&f.bat==='moda'){var all=[],kHH=0,kMix=0,k55=0,b2h=0,b2f=0,mn=s.mu.length>1;s.mu.forEach(function(u){all=all.concat(u.a,u.b||[]);
       if(u.b&&u.b.length){var f2=u.b[0]==='5.0',f1=!!(u.a.length&&u.a[0]==='5.0');if(f2)b2f++;else b2h++;if(f1&&f2)k55++;else if(f1||f2)kMix++;else kHH++;}});
-    ['7.0','9.4','11.3','5.0'].forEach(function(t){var q=all.filter(function(x){return x===t;}).length;
+    HV.concat(['5.0']).forEach(function(t){var q=all.filter(function(x){return x===t;}).length;
       add('Battery',MKEY[t],q,s.mu.map(function(u,i){var n1=u.a.filter(function(x){return x===t;}).length,n2=(u.b||[]).filter(function(x){return x===t;}).length;return n1+n2?(mn?'MODA '+(i+1)+': ':'')+(n1?'tower 1: '+n1:'')+(n1&&n2?', ':'')+(n2?'tower 2: '+n2:''):'';}).filter(Boolean).join(' \u00b7 ')+(t==='5.0'?' \u2014 a tower with 5 kWh holds 5 kWh modules only':''));});
     var kitIn=' \u2014 includes: box under the MODA, top cover and cables (the base for tower 2 is separate)';
-    add('Battery','dck7',kHH,'Both towers 7 / 9.4 / 11.3 kWh'+kitIn+(kHH>1?' \u00b7 1 per MODA with tower 2':''));
-    add('Battery','dck75',kMix,'One tower with 5 kWh and one with 7 / 9.4 / 11.3 kWh'+kitIn);
+    add('Battery','dck7',kHH,'Both towers 6.6 / 7 / 9.4 / 10 / 11.3 kWh'+kitIn+(kHH>1?' \u00b7 1 per MODA with tower 2':''));
+    add('Battery','dck75',kMix,'One tower with 5 kWh and one with 6.6\u201311.3 kWh'+kitIn);
     add('Battery','dck5',k55,'Both towers 5 kWh'+kitIn);
-    add('Battery','base7',b2h,'Separate base for tower 2 (7 / 9.4 / 11.3 kWh) \u2014 the MODA comes with the base for tower 1 only');
+    add('Battery','base7',b2h,'Separate base for tower 2 (6.6\u201311.3 kWh) \u2014 the MODA comes with the base for tower 1 only');
     add('Battery','base5',b2f,'Separate base for tower 2 (5 kWh) \u2014 the MODA comes with the base for tower 1 only');}
   // included in the MODA package: shown in the list, nothing to order
   if(f.key==='moda'&&s.kw){var nI=nInv(),inc=function(t,n){r.push({g:'Included with the MODA',k:null,t:t,q:0,inc:nI,n:n});};
@@ -8107,13 +8157,14 @@ function elec(){var out=[];if(!S().kw)return out;try{withMain(function(){
 function rowName(x){return x.k?nm(x.k):x.t;}
 function sumTxt(){var s=S(),f=F();if(!f||!s.kw)return '';var c=clusters(),k=kwh();
   var b=s.bat===null?'':!s.bat?' \u00b7 no battery':f.bat==='ark'?' \u00b7 '+kwh()+' kWh ('+s.ark+' \u00d7 ARK 2.5H-A1)':f.bat==='moda'?' \u00b7 '+k+' kWh ('+s.mu.map(function(u){return mdesc(u.a)+(u.b&&u.b.length?' | '+mdesc(u.b):'');}).join(' / ')+')':
-    ' \u00b7 '+k+' kWh ('+c.map(function(p,i){return cols(i).join('+');}).join(' | ')+' modules, '+(s.sys==='v2'?'APX 2.0':'98034-P2 + 5.0P-B1')+')';
+    ' \u00b7 '+k+' kWh ('+c.map(function(p,i){return inDesc(p,i);}).join(' / ')+' modules, '+(s.sys==='v2'?'APX 2.0':'98034-P2 + 5.0P-B1')+')';
   return (nInv()>1?nInv()+' \u00d7 ':'')+nm(invKey()).replace('Growatt ','')+b+(mon()==='grohome'?' \u00b7 GroHomeManager-X ('+(s.gh==='rf'?'wireless':'RS485')+', '+ghN()+' inverter'+(ghN()>1?'s':'')+')':meter()?' \u00b7 '+METER[meter()].t:ctOnly()?' \u00b7 MODA CT clamps':'')+(noBk()?'':synMode()?' \u00b7 SYN100 ('+(synMode()==='partial'?'selected circuits':'whole home')+')':s.bk==='whole'?' \u00b7 whole-home backup':s.bk==='partial'?' \u00b7 backup for selected circuits':'');}
 function bomText(){var r=bom(),t='GROWATT \u2013 SYSTEM DESIGN (Aprilice)\n'+new Date().toLocaleDateString('sv-SE')+'\n'+sumTxt()+'\n\n';
   r.forEach(function(x){if(x.inc){t+='incl.\t'+x.t+'\t(included with the MODA \u2014 nothing to order)\n';return;}var u=x.k?PR[x.k][1]:null;t+=x.q+' pcs\t'+rowName(x)+'\t'+(u==='self'||!x.k?'(buy separately \u2014 not sold by Aprilice)':u==='growatt'?'(contact Growatt \u2014 Mathias; ARK mostly sold out in Europe)':u?AU+u:lnk(x.k)+'  (not yet available at Aprilice \u2014 search at Aprilice)')+(x.n?'\t('+x.n+')':'')+'\n';});return t;}
 // ---- links from the products drawn in the diagram (and the tower picture) to their pages at Aprilice
 function linkKey(key,u){var s=S(),f=F(),v2=s.sys==='v2',mo=mon();if(!f)return null;
-  if(/^m(5\.0|7\.0|9\.4|11\.3)$/.test(key))return MKEY[key.slice(1)];
+  if(/^m(5\.0|6\.6|7\.0|9\.4|10|11\.3)$/.test(key))return MKEY[key.slice(1)];
+  var ip=s.inp[u||0],bg=f.bat==='apx'&&big(ip);   // APX: u = the battery input
   switch(key){
     case 'inv':return invKey();
     case 'meter':var me=meter();return me&&me!=='grohome'?me:null;
@@ -8121,11 +8172,11 @@ function linkKey(key,u){var s=S(),f=F(),v2=s.sys==='v2',mo=mon();if(!f)return nu
     case 'stick':return mo==='wilan'?'wilan':null;
     case 'rf':return 'rf';
     case 'syn':return 'syn';
-    case 'bms':return f.bat==='apx'?(v2?'mb3':'p2'):null;
+    case 'bms':return f.bat==='apx'?(bg?bmsOf(ip):v2?'mb3':'p2'):null;
     case 'mod':return f.bat==='apx'?(v2?'pb3':'b1'):null;
-    case 'base1':return f.bat==='apx'?(v2?'mb3':'base'):null;   // APX 2.0: the base of tower 1 comes with the BMS module
-    case 'base2':if(f.bat==='moda'){var mb=s.mu[u||0];return mb&&mb.b&&mb.b[0]==='5.0'?'base5':'base7';}return f.bat==='apx'?(v2?'dck5':'base'):null;   // APX 2.0: the base of tower 2 is in the Dual-Column Kit
-    case 'par':return f.bat==='apx'?(v2?'dck5':'par'):null;
+    case 'base1':return f.bat==='apx'?(bg?bmsOf(ip):v2?'mb3':'base'):null;   // APX 2.0: the base of tower 1 comes with the BMS module
+    case 'base2':if(f.bat==='moda'){var mb=s.mu[u||0];return mb&&mb.b&&mb.b[0]==='5.0'?'base5':'base7';}return f.bat==='apx'?(bg?base2Of(ip):v2?'base5':'base'):null;   // APX 2.0: tower 2 stands on a separate base
+    case 'par':return f.bat==='apx'?(bg?(kitOf(ip)||'dck7'):v2?'dck5':'par'):null;
     case 'cab':return f.bat==='apx'?'cab5':null;
     case 'casc':return 'casc';
     case 'kit':var mu=s.mu[u||0];return mu&&mu.b&&mu.b[0]==='5.0'?'dck75':'dck7';}
@@ -8136,7 +8187,8 @@ function mainMap(){var s=S(),f=F(),o={segment:'res',multi:false,unit:0,highRes:f
   family:f.main,kw:s.kw,apx:'1.0',inputs:[],wantBattery:!!s.bat,backupOn:false,backupMode:null,backupLoadKw:0,panelW:450,panelCount:0,pvMore:[],pvM1:0,
   dongle:null,metering:null,meterType:'TPM-6CT-C',thirdParty:!!(s.tp&&meter()),tpCount:1,tpLabels:['','',''],mainFuseA:null,synOptIn:false,groHomeMode:'rf',aiMode:false,spLite:true,spModa:null,spModaCt:ctOnly(),spLink:spLink};
   if(s.bat&&f.bat==='apx'){o.apx=s.sys==='v2'?'2.0':'1.0';o.inputs=clusters().map(function(p,i){var c=cols(i),v2=s.sys==='v2';
-      var n=tot(p);return c.length>1?{mods:n,cols:2,c1:c[0],c2:c[1]}:{mods:n,cols:1,c1:n,c2:0};});}
+      var n=tot(p),r=c.length>1?{mods:n,cols:2,c1:c[0],c2:c[1]}:{mods:n,cols:1,c1:n,c2:0};
+      if(big(p)){r.kwh=inKwh(p);r.l1=p.a.slice();r.l2=p.b.slice();r.bk=klab(p.bm);}return r;});}
   if(s.bat&&f.bat==='ark')o.inputs=[{modules:s.ark}];
   if(f.bk==='int'&&!noBk())o.backupMode=s.bk==='whole'||s.bk==='partial'?s.bk:null;
   if(synMode()){o.backupOn=true;o.backupMode=synMode();}
@@ -8314,20 +8366,36 @@ function batteryCard(){var s=S(),f=F(),b0='<div class="sp-batpick'+(s.bat===null
       '</div>';
     var mx=maxMods(),mn1=minT1(),ctl=f.inputs>1?'<div class="sp-row2 sp-inrow2"><span class="sp-lbl">Inputs</span><div class="sp-chips">'+chip('spnin',1,clusters().length===1,'BAT 1')+chip('spnin',2,clusters().length===2,'BAT 1 + 2')+'</div></div>':'';
     clusters().forEach(function(p,i){var n=tot(p),v2=s.sys==='v2';
+      if(big(p)){var ml=function(l){return l.map(function(t){return [klab(t)+' kWh',MKEY[t]];});},sel=p.sel===2?2:1,lst=sel===2?p.b:p.a,kd=twKind(p,sel),L=lim(p),
+          TB=[{top:['BMS',bmsOf(p),2,true,klab(p.bm)+' kWh'],mods:ml(p.a),base:['BASE',bmsOf(p)],lab:['Tower 1',sel===1?'#2f8f1e':'#66727e'],sel:sel===1?'#2f8f1e':null}];
+        if(p.b.length||sel===2)TB.push({mods:ml(p.b),base:['BASE',base2Of(p)],lab:['Tower 2',sel===2?'#2563eb':'#66727e'],sel:sel===2?'#2563eb':null});
+        // the tower rule: tower 1 follows the BMS; tower 2 holds 5 kWh only or 6.6\u201311.3 kWh mixed (empty: either)
+        var stp=HV.concat(['5.0']).map(function(t){var c=lst.filter(function(x){return x===t;}).length,no=kd&&(kd==='5')!==five(t),
+            ti=no?(sel===1?(five(t)?'Tower 1 follows the BMS: choose the 5 kWh BMS for 5 kWh modules':'Tower 1 follows the BMS: choose a 6.6\u201311.3 kWh BMS for these modules'):(five(t)?'5 kWh is not mixed with 6.6\u201311.3 in the same tower':'A tower with 5 kWh holds 5 kWh modules only')):n>=L?'Max BMS + '+L+' modules':'';
+          return '<div class="sp-mstep '+mcls(t)+(c?' has':'')+(no?' off':'')+'"'+(ti?' title="'+ti+'"':'')+'><button class="sp-pm" data-act="spaq" data-v="'+i+':'+sel+':'+t+'" data-d="-1"'+(c?'':' disabled')+' aria-label="Remove '+klab(t)+' kWh">'+ic('minus',14)+'</button>'+
+            '<span><b>'+c+'</b> \u00d7 '+klab(t)+' kWh</span><button class="sp-pm" data-act="spaq" data-v="'+i+':'+sel+':'+t+'" data-d="1"'+(n<L&&!no?'':' disabled')+' aria-label="Add '+klab(t)+' kWh">'+ic('plus',14)+'</button></div>';}).join('');
+        var atab=function(t){var l=t===1?p.a:p.b;return '<button class="sp-atab t'+t+(sel===t?' on':'')+'" data-act="spatw" data-v="'+i+':'+t+'"><b>Tower '+t+'</b><small>'+(t===1?'BMS + '+l.length:(l.length?l.length+' pcs':'click to add'))+'</small></button>';};
+        ctl+='<div class="sp-mu sp-bin sp-hm sp-big"><div class="sp-hml"><div class="sp-muh"><b>BAT '+(i+1)+'</b><span title="'+inDesc(p,i)+'">BMS + '+cols(i).join(' + ')+' \u00b7 '+inKwh(p)+' kWh \u00b7 '+n+'/'+L+'</span></div>'+
+          '<div class="sp-row2 sp-v2t sp-bmrow"><span class="sp-lbl" title="The BMS has a battery module inside \u2014 the model depends on the size">BMS kWh</span><div class="sp-chips">'+['5.0'].concat(HV).map(function(t){return chip('spbm',i+':'+t,p.bm===t,klab(t),false,five(t)?'APX 5.0M-B3: BMS with 5 kWh \u2014 tower 1 holds 5 kWh modules':'BMS with a '+klab(t)+' kWh module inside \u2014 tower 1 holds 6.6\u201311.3 kWh modules, mixed');}).join('')+'</div></div>'+
+          '<div class="sp-bmsl">'+(five(p.bm)?'BMS 5.0M-B3 with 5 kWh \u00b7 <b>base included</b> \u00b7 tower 1: 5 kWh only \u00b7 max BMS + 5':'BMS with a '+klab(p.bm)+' kWh module inside \u00b7 <b>base included</b> \u00b7 tower 1: 6.6\u201311.3 kWh mixed \u00b7 max BMS + 6')+'</div>'+
+          '<div class="sp-atabs">'+atab(1)+atab(2)+'</div><div class="sp-msteps sp-asteps">'+stp+'</div></div>'+miniT(TB,kitOf(p)||'dck7')+'</div>';
+        return;}
+      var v2t='';
       var mk=function(c){var m=[];for(var q=0;q<c;q++)m.push(['5 kWh',v2?'pb3':'b1']);return m;},two=p.t2>0,
         T=[{top:v2?['BMS','mb3',2,true,'5 kWh']:['BMS','p2'],mods:mk(p.t1),base:['BASE',v2?'mb3':'base'],lab:two?['Tower 1','#66727e']:null}];
-      if(two)T.push({mods:mk(p.t2),base:['BASE',v2?'dck5':'base'],lab:['Tower 2','#66727e']});
-      ctl+='<div class="sp-mu sp-bin sp-hm"><div class="sp-hml"><div class="sp-muh"><b>BAT '+(i+1)+'</b><span>'+(v2?'BMS + ':'')+cols(i).join(' + ')+' \u00b7 '+inKwh(p)+' kWh \u00b7 '+n+'/'+mx+'</span></div>'+
+      if(two)T.push({mods:mk(p.t2),base:['BASE',v2?'base5':'base'],lab:['Tower 2','#66727e']});
+      ctl+='<div class="sp-mu sp-bin sp-hm"><div class="sp-hml"><div class="sp-muh"><b>BAT '+(i+1)+'</b><span>'+(v2?'BMS + ':'')+cols(i).join(' + ')+' \u00b7 '+inKwh(p)+' kWh \u00b7 '+n+'/'+mx+'</span></div>'+v2t+
         '<div class="sp-bmsl">'+(v2?'BMS 5.0M-B3 on top: 5 kWh \u00b7 <b>base included</b>':'BMS 98034-P2 on top (not a module) \u00b7 Battery Base per tower')+'</div>'+
         '<div class="sp-trrow"><div class="sp-tr st"><span class="sp-tn" title="'+(v2?'+ BMS module 5.0M-B3 with 5 kWh':'+ BMS 98034-P2 (not a module)')+'">Tower 1</span>'+stepper('spmod',i+'" data-t="1',p.t1,mn1,mx-(p.t2||0),'<b>'+p.t1+'</b> \u00d7 5 kWh')+'</div>'+
         (p.t2>0?'<div class="sp-tr st"><span class="sp-tn">Tower 2</span>'+stepper('spmod',i+'" data-t="2',p.t2,1,mx-p.t1,'<b>'+p.t2+'</b> \u00d7 5 kWh')+'<button class="sp-x" data-act="spt2del" data-v="'+i+'" title="Remove tower 2" aria-label="Remove tower 2">\u00d7</button></div>':
           '<div class="sp-tr st"><span class="sp-tn">Tower 2</span><button class="sp-add tw" data-act="spt2add" data-v="'+i+'"'+(n>=mx&&p.t1<=mn1?' disabled':'')+'>'+ic('plus',12)+' Add tower 2</button></div>')+'</div></div>'+miniT(T,v2?'dck5':'par')+'</div>';});
+    var anyBig=s.sys==='v2';
     var nt=clusters().reduce(function(a,p,i){return a+cols(i).length;},0),np=clusters().filter(function(p,i){return cols(i).length>1;}).length;
     var nb=clusters().length;
     b+='<div class="sp-batgrid one"><div class="sp-batctl'+(nb===2?' two':'')+'">'+ctl+'</div></div>';
-    var hh=(s.sys==='v2'?'The 5.0M-B3 BMS module has 5 kWh + <b>max 5 \u00d7 5.0P-B3 = 25 kWh</b> \u2192 max 30 kWh per input. Two towers: <b>Dual-Column Kit</b>. ':'The BMS 98034-P2 is not a module \u00b7 max 6 modules = 30 kWh per input \u00b7 <b>'+nt+' \u00d7 Battery Base'+(np?', '+np+' \u00d7 parallel cable':'')+'</b>. ')+
+    var hh=(s.sys==='v2'?'APX 2.0, like the MODA: a tower holds <b>5 kWh only</b> or <b>6.6 / 7 / 9.4 / 10 / 11.3 kWh mixed</b>. Tower 1 follows its BMS (5.0M-B3 with 5 kWh: max BMS + 5 \u2014 a BMS with a 6.6\u201311.3 kWh module: max BMS + 6). Tower 2: <b>Dual-Column Kit + a separate base</b>, chosen by the two towers. ':'The BMS 98034-P2 is not a module \u00b7 max 6 modules = 30 kWh per input \u00b7 <b>'+nt+' \u00d7 Battery Base'+(np?', '+np+' \u00d7 parallel cable':'')+'</b>. ')+
         '<b>'+nb+' \u00d7 cable 5 m</b> BMS \u2192 inverter'+(nb===2&&s.sys!=='v2'?' \u00b7 <b>1 \u00d7 cascading cable</b> BMS \u2194 BMS':'')+'.';
-    return b+hfoot('<b>'+kwh()+' kWh</b> \u00b7 max '+(f.inputs*30)+' kWh'+(f.key==='mid'&&s.kw>=20&&clusters().length===1?'<br><span class="sp-warnt">one input gives max 15 kW battery power</span>':''),hh);
+    return b+hfoot('<b>'+kwh()+' kWh</b>'+(anyBig?' total':' \u00b7 max '+(f.inputs*30)+' kWh')+(f.key==='mid'&&s.kw>=20&&clusters().length===1?'<br><span class="sp-warnt">one input gives max 15 kW battery power</span>':''),hh);
   }
   var mn=s.mu.length>1,ctl2='';
   // a small picture of a tower: MODA (or the kit's top cover) on top, the modules in their colours
@@ -8337,7 +8405,7 @@ function batteryCard(){var s=S(),f=F(),b0='<div class="sp-batpick'+(s.bat===null
     var five=list.length&&list[0]==='5.0',hv=list.length&&list[0]!=='5.0';
     var steps=HV.concat(['5.0']).map(function(t){var c=list.filter(function(x){return x===t;}).length,
         mixNo=t==='5.0'?hv:five,canAdd=left>0&&!mixNo,canDel=c>0&&!(tw===1&&u.a.length===1&&nb>0),
-        ti=mixNo?(t==='5.0'?'5 kWh is not mixed with 7 / 9.4 / 11.3 in the same tower':'A tower with 5 kWh holds 5 kWh modules only'):left<1?'Max 7 modules per MODA':'';
+        ti=mixNo?(t==='5.0'?'5 kWh is not mixed with 6.6\u201311.3 in the same tower':'A tower with 5 kWh holds 5 kWh modules only'):left<1?'Max 7 modules per MODA':'';
       return '<div class="sp-mstep m'+t.replace('.','')+(c?' has':'')+(mixNo?' off':'')+'"'+(ti?' title="'+ti+'"':'')+'><button class="sp-pm" data-act="spmq" data-v="'+i+':'+tw+':'+t+'" data-d="-1"'+(canDel?'':' disabled')+' aria-label="Remove '+klab(t)+' kWh">'+ic('minus',14)+'</button>'+
         '<span><b>'+c+'</b> \u00d7 '+klab(t)+' kWh</span><button class="sp-pm" data-act="spmq" data-v="'+i+':'+tw+':'+t+'" data-d="1"'+(canAdd?'':' disabled')+' aria-label="Add '+klab(t)+' kWh">'+ic('plus',14)+'</button></div>';}).join('');
     var k1=Math.round(u.a.reduce(function(a,t){return a+MKWH[t];},0)*100)/100,k2=Math.round((u.b||[]).reduce(function(a,t){return a+MKWH[t];},0)*100)/100;
@@ -8353,7 +8421,7 @@ function batteryCard(){var s=S(),f=F(),b0='<div class="sp-batpick'+(s.bat===null
       '<div class="sp-twpanel t'+tw+'"><div class="sp-twph">'+ic('arrowr',12)+' Modules in <b>Tower '+tw+'</b>'+(tw===1?' \u00b7 under the MODA':' \u00b7 beside')+'</div><div class="sp-msteps">'+steps+'</div></div>'+
       (!u.a.length?'<div class="sp-mini2 warn">Add at least 1 battery module to tower 1.</div>':'')+'</div>'+miniT(MT,kitK)+'</div>';});
   b+='<div class="sp-batgrid one"><div class="sp-batctl">'+ctl2+'</div></div>';
-  return b+hfoot('<b>'+kwh()+' kWh</b> total'+(batOK()?'':'<br><span class="sp-warnt">add at least 1 battery module</span>'),'Choose a tower and add or remove modules. 7 / 9.4 / 11.3 kWh can be mixed in both towers. A tower with 5 kWh holds 5 kWh modules only. Max 7 modules per MODA. <b>The base for tower 1 comes with the MODA.</b> Tower 2 needs a <b>Dual-Column Kit</b> and a <b>separate base</b> \u2014 both added to the materials list automatically, both not yet available at Aprilice.');}
+  return b+hfoot('<b>'+kwh()+' kWh</b> total'+(batOK()?'':'<br><span class="sp-warnt">add at least 1 battery module</span>'),'Choose a tower and add or remove modules. 6.6 / 7 / 9.4 / 10 / 11.3 kWh are the same size and can be mixed in both towers. A tower with 5 kWh holds 5 kWh modules only. Max 7 modules per MODA. <b>The base for tower 1 comes with the MODA.</b> Tower 2 needs a <b>Dual-Column Kit</b> and a <b>separate base</b> \u2014 both added to the materials list automatically, both not yet available at Aprilice.');}
 var ORDER=['inv','mon','bat','meter','bk'];
 function openKey(){var s=S(),d=done(),reach={inv:true,mon:d.inv,bat:d.mon,meter:d.bat,bk:d.meter};
   if(s.open&&reach[s.open])return s.open;if(s.open===false)return null;for(var i=0;i<ORDER.length;i++)if(!d[ORDER[i]])return reach[ORDER[i]]?ORDER[i]:null;return null;}
@@ -8362,7 +8430,7 @@ function sums(){var s=S(),f=F(),o={};if(!f)return o;var pv=f&&s.kw?pvSpec(f.main
   if(s.kw)o.inv=nm(invKey()).replace('Growatt ','')+(pv?' \u00b7 '+mpptTxt(pv):'');
   o.mon=mon()==='grohome'?'GroHomeManager-X \u00b7 '+(s.gh==='rf'?'wireless':'RS485')+' \u00b7 '+ghN()+' inv.':mon()==='int'?'Dongle included (MODA)':(mon()?nm(mon()).replace('Growatt ',''):'');
   if(s.kw&&nInv()>1)o.inv=nInv()+' \u00d7 '+o.inv;
-  if(s.bat===false)o.bat='Without battery';else if(s.bat){o.bat=kwh()+' kWh \u00b7 '+(f.bat==='ark'?s.ark+' \u00d7 ARK 2.5H-A1':f.bat==='moda'?modaCount()+' modules'+(s.mu.some(function(u){return u.b&&u.b.length;})?', tower beside':''):clusters().map(function(p,i){return cols(i).join('+');}).join(' | ')+' modules'+(s.sys==='v2'?' \u00b7 APX 2.0':' \u00b7 98034-P2 + 5.0P-B1'));}
+  if(s.bat===false)o.bat='Without battery';else if(s.bat){o.bat=kwh()+' kWh \u00b7 '+(f.bat==='ark'?s.ark+' \u00d7 ARK 2.5H-A1':f.bat==='moda'?modaCount()+' modules'+(s.mu.some(function(u){return u.b&&u.b.length;})?', tower beside':''):clusters().map(function(p,i){return inDesc(p,i);}).join(' / ')+' modules'+(s.sys==='v2'?' \u00b7 APX 2.0':' \u00b7 98034-P2 + 5.0P-B1'));}
   if(meter())o.meter=mon()==='grohome'?'GroHomeManager-X (own CTs)':METER[meter()].t;else if(ctOnly())o.meter='None \u00b7 MODA CT clamps';
   o.bk=synMode()?'SYN100 \u00b7 '+(synMode()==='partial'?'selected circuits':'whole home'):s.bk==='whole'?'Whole home':s.bk==='partial'?'Selected circuits':s.bk==='none'?'No backup':'';
   return o;}
@@ -8388,7 +8456,9 @@ function html(){var s=S(),f=F(),d=done(),sm=sums(),h='';try{var oc=document.quer
   if(f&&f.key==='moda')b1+='<div class="sp-ask sp-nmoda"><div class="sp-nmh"><b>How many MODA?</b><span>Several MODA are connected in parallel \u2014 that needs a GroHomeManager-X (chosen automatically under Monitoring).</span></div>'+
     '<div class="sp-opts three">'+[1,2,3].map(function(n){return opt('spnmoda',n,s.mu.length===n,n+' \u00d7 MODA',(15*n)+' kW'+(n>1?' \u00b7 parallel':' \u00b7 one unit'));}).join('')+'</div></div>';
   h+='<div class="sp-colA sp-a1">';
-  h+=card(1,'inv','Inverter',b1,d.inv,true,sm.inv||'');
+  // the chosen model in the step's header is a link to its page at Aprilice (new tab)
+  var ivL=s.kw&&invKey()&&PR[invKey()]?lnk(invKey()):null,ivN=s.kw&&invKey()?nm(invKey()).replace('Growatt ',''):'';
+  h+=card(1,'inv','Inverter',b1,d.inv,true,ivL&&sm.inv?sm.inv.replace(ivN,'<a class="sp-invlk" href="'+ivL+'" target="_blank" rel="noopener" title="'+nm(invKey())+(inShop(invKey())?' \u2014 open at Aprilice':' \u2014 search at Aprilice')+'">'+ivN+' \u2197</a>'):(sm.inv||''));
   h+='</div><div class="sp-colA sp-a2">';
   // 2 monitoring
   var MD={int:'The MODA comes with a dongle \u2014 nothing to buy',wilan:'Dongle in the COM port \u00b7 WiFi, LAN, Bluetooth',sm4g:'4G datalogger \u00b7 no internet needed on site',grohome:'Takes the system online + measures the grid with its own CTs (no smart meter needed)'};
@@ -8438,7 +8508,7 @@ function bomHTML(){var r=bom();
 // ---- actions
 function act(a,el){var s=S(),v=el&&el.getAttribute('data-v');
   // until the size is chosen only the inverter step works - anything else points to the size row
-  if(!s.kw&&/^sp(mon|bat|sys|nin|mod|t2add|t2del|meter|tp|bk|gh|ghn|arkn|mq|tw|nmoda)$/.test(a))a='spneedkw';
+  if(!s.kw&&/^sp(mon|bat|sys|nin|mod|t2add|t2del|meter|tp|bk|gh|ghn|arkn|mq|tw|nmoda|bm|atw|aq)$/.test(a))a='spneedkw';
   if(a==='spneedkw'){var ci=document.getElementById('spc-inv'),kr=document.querySelector('.sp-kwrow');
     if(ci){ci.scrollIntoView({behavior:'smooth',block:'nearest'});ci.classList.remove('flash');void ci.offsetWidth;ci.classList.add('flash');}
     if(kr){kr.classList.remove('sp-kwflash');void kr.offsetWidth;kr.classList.add('sp-kwflash');}return true;}
@@ -8447,7 +8517,14 @@ function act(a,el){var s=S(),v=el&&el.getAttribute('data-v');
   else if(a==='spopen'){if(v==='bk'&&mon()==='grohome')s.mdone=true;if(v==='bk'&&noBk()){s.open=false;render();return true;}s.open=(s.open===v&&v!=='meter'&&openKey()===v)?false:v;}
   else if(a==='spbat'){s.bat=v==='1';s.open=s.bat?'bat':'meter';}
   else if(a==='spsys'){s.sys=v==='v2'?'v2':'v1';}
-  else if(a==='spnin'){var n=+v;if(n===2&&s.inp.length<2)s.inp.push({t1:s.inp[0].t1,t2:s.inp[0].t2});if(n===1)s.inp=s.inp.slice(0,1);}
+  else if(a==='spnin'){var n=+v;if(n===2&&s.inp.length<2)s.inp.push(JSON.parse(JSON.stringify(s.inp[0])));if(n===1)s.inp=s.inp.slice(0,1);}
+  // APX 2.0 input: the BMS size (it sets tower 1's kind - the modules there follow), the tower to fill, add / remove a module
+  else if(a==='spbm'||a==='spatw'||a==='spaq'){var q=String(v).split(':'),pq=s.inp[+q[0]];if(pq&&big(pq)){
+    if(a==='spbm'){if(five(q[1])||HV.indexOf(q[1])>=0)pq.bm=q[1];while(pq.a.length+pq.b.length>lim(pq)&&pq.a.length)pq.a.pop();s0();}   // too many for the 5 kWh BMS: tower 1 gives way
+    else if(a==='spatw'){pq.sel=q[1]==='2'?2:1;}
+    else{var tl=q[1]==='2'?'b':'a',tn=tl==='a'?1:2,kq=twKind(pq,tn),dq=+el.getAttribute('data-d'),tq=q[2];
+      if(dq>0&&MKWH[tq]&&tot(pq)<lim(pq)&&(!kq||(kq==='5')===five(tq)))pq[tl].push(tq);
+      else if(dq<0){var ix=pq[tl].lastIndexOf(tq);if(ix>=0)pq[tl].splice(ix,1);}}}}
   else if(a==='spmod'){var i=+el.getAttribute('data-i'),d=+el.getAttribute('data-d'),t=el.getAttribute('data-t')==='2'?'t2':'t1',p=s.inp[i];
     if(p&&(t==='t1'||p.t2>0)){var nv=p[t]+d;if(nv>=(t==='t1'?minT1():1)&&nv+(t==='t1'?(p.t2||0):p.t1)<=maxMods())p[t]=nv;}}
   // a second tower on this input: one module there (taken from tower 1 when the input is already full)
